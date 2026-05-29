@@ -3,13 +3,17 @@ package views
 templ HomePage() {
 	@layout(&LayoutOpts{title: "dumb", hideNavSearch: true}) {
 		<div id="home">
-			<div>
+			<div id="home-intro">
 				<h1>Welcome to dumb</h1>
 				<p>An alternative frontend for genius.com</p>
 			</div>
 			<form method="GET" action="/search">
 				<input type="text" name="q" id="search-input" placeholder="Search..."/>
 			</form>
+			<section id="song-history" class="hidden" aria-labelledby="song-history-title">
+				<h2 id="song-history-title">Recently viewed</h2>
+				<div id="song-history-items"></div>
+			</section>
 		</div>
 	}
 }

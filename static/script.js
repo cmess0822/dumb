@@ -11,6 +11,130 @@ description &&
 		(item) => (item.onclick = showDescription)
 	);
 
+const SONG_HISTORY_KEY = "dumb.songHistory";
+const SONG_HISTORY_LIMIT = 20;
+
+recordCurrentSong();
+renderSongHistory();
+
+function loadSongHistory() {
+	try {
+		const history = JSON.parse(
+			window.localStorage.getItem(SONG_HISTORY_KEY) || "[]"
+		);
+
+		if (!Array.isArray(history)) {
+			return [];
+		}
+
+		return history.filter((song) => {
+			return (
+				song &&
+				typeof song.title === "string" &&
+				typeof song.artist === "string" &&
+				typeof song.path === "string" &&
+				song.path.startsWith("/")
+			);
+		});
+	} catch {
+		return [];
+	}
+}
+
+function saveSongHistory(history) {
+	try {
+		window.localStorage.setItem(
+			SONG_HISTORY_KEY,
+			JSON.stringify(history.slice(0, SONG_HISTORY_LIMIT))
+		);
+	} catch {
+		return;
+	}
+}
+
+function recordCurrentSong() {
+	const songNode = document.querySelector("[data-song-history='true']");
+	if (!songNode) {
+		return;
+	}
+
+	const song = {
+		title: songNode.dataset.songTitle,
+		artist: songNode.dataset.songArtist,
+		image: songNode.dataset.songImage,
+		path: window.location.pathname,
+	};
+
+	if (!song.title || !song.artist || !song.path) {
+		return;
+	}
+
+	const history = loadSongHistory().filter(
+		(item) => item.path !== song.path
+	);
+	saveSongHistory([song, ...history]);
+}
+
+function removeSongHistoryItem(path) {
+	saveSongHistory(loadSongHistory().filter((song) => song.path !== path));
+	renderSongHistory();
+}
+
+function renderSongHistory() {
+	const historyNode = document.getElementById("song-history");
+	const itemsNode = document.getElementById("song-history-items");
+	if (!historyNode || !itemsNode) {
+		return;
+	}
+
+	const history = loadSongHistory();
+	itemsNode.replaceChildren();
+
+	if (history.length === 0) {
+		historyNode.classList.add("hidden");
+		return;
+	}
+
+	historyNode.classList.remove("hidden");
+
+	history.forEach((song) => {
+		const item = document.createElement("div");
+		item.className = "song-history-item";
+
+		const link = document.createElement("a");
+		link.className = "song-history-link";
+		link.href = song.path;
+
+		const image = document.createElement("img");
+		image.src = song.image || "";
+		image.alt = "Song image";
+
+		const details = document.createElement("div");
+		const artist = document.createElement("span");
+		artist.textContent = song.artist;
+
+		const title = document.createElement("h3");
+		title.textContent = song.title;
+
+		details.append(artist, title);
+		link.append(image, details);
+
+		const remove = document.createElement("button");
+		remove.type = "button";
+		remove.textContent = "Remove";
+		remove.setAttribute(
+			"aria-label",
+			`Remove ${song.title} from history`
+		);
+		remove.addEventListener("click", () =>
+			removeSongHistoryItem(song.path)
+		);
+
+		item.append(link, remove);
+		itemsNode.append(item);
+	});
+}
+
 window.addEventListener("load", () => {
 	const geniusURL =
 		"https://genius.com" +
